@@ -312,20 +312,22 @@ func renderTwitchMessage(message string, emotes []*twitch.Emote, thirdPartyEmote
 	sort.Slice(replacements, func(i, j int) bool {
 		return replacements[i].start < replacements[j].start
 	})
+	// Twitch counts emote positions in characters (code points), not bytes.
+	runes := []rune(message)
 	var out bytes.Buffer
 	last := 0
 	for _, r := range replacements {
-		if r.start < last || r.start < 0 || r.end >= len(message) || r.end < r.start {
+		if r.start < last || r.start < 0 || r.end >= len(runes) || r.end < r.start {
 			continue
 		}
 		if r.start > last {
-			out.WriteString(renderThirdPartyEmotes(message[last:r.start], thirdPartyEmotes))
+			out.WriteString(renderThirdPartyEmotes(string(runes[last:r.start]), thirdPartyEmotes))
 		}
 		out.WriteString(renderEmoteImage(r.url, r.alt))
 		last = r.end + 1
 	}
-	if last < len(message) {
-		out.WriteString(renderThirdPartyEmotes(message[last:], thirdPartyEmotes))
+	if last < len(runes) {
+		out.WriteString(renderThirdPartyEmotes(string(runes[last:]), thirdPartyEmotes))
 	}
 	return out.String()
 }
