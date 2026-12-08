@@ -119,6 +119,37 @@ func TestRenderTwitchMessageKeepsTwitchEmotePositions(t *testing.T) {
 	}
 }
 
+func TestRenderTwitchMessagePlacesEmotesAfterNonASCIIText(t *testing.T) {
+	// Twitch counts emote positions in characters (code points), not bytes.
+	html := renderTwitchMessage("¡Qué onda! Kappa jaja", []*twitch.Emote{{
+		ID: "25",
+		Positions: []twitch.EmotePosition{{
+			Start: 11,
+			End:   15,
+		}},
+	}}, nil)
+
+	want := `¡Qué onda! <img src="https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/3.0" class="emote" alt="emote"> jaja`
+	if html != want {
+		t.Fatalf("expected Kappa replaced in place\nwant %s\ngot  %s", want, html)
+	}
+}
+
+func TestRenderTwitchMessageKeepsEmoteAtEndOfNonASCIIMessage(t *testing.T) {
+	html := renderTwitchMessage("ñ Kappa", []*twitch.Emote{{
+		ID: "25",
+		Positions: []twitch.EmotePosition{{
+			Start: 2,
+			End:   6,
+		}},
+	}}, nil)
+
+	want := `ñ <img src="https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/3.0" class="emote" alt="emote">`
+	if html != want {
+		t.Fatalf("expected trailing Kappa replaced\nwant %s\ngot  %s", want, html)
+	}
+}
+
 func hasBadgeType(badges []Badge, badgeType string) bool {
 	for _, badge := range badges {
 		if badge.Type == badgeType {
